@@ -1,129 +1,114 @@
 import React from 'react';
-import { Text, View,  StyleSheet, Image, Pressable} from 'react-native';
-import { FontAwesome, MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
-import { auth } from '../firebase';
+import { Text, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Page, PageTitle, SectionTitle, TopBar } from '../components/GarageUI';
+import { colors } from '../theme';
 
-export default function ProfileScreen({navigation}) {
-    const handleLogout = async () => {
-        try {
-            const data = await auth.signOut();
-            navigation.navigate("Login")
-            navigation.reset({
-                index: 0,
-                routes: [{ name: 'Login' }],
-              });
-            console.log(props)
-        } catch (e) {
-            console.log(e);
-        }
-    }
-    return (
-        <View>
-            <View style={styles.profileAndUsername}>
-                <View>
-                 <Image style={styles.img} source={{ uri: 'https://cdn.dribbble.com/users/1577045/screenshots/4914645/dribble_pic.png?compress=1&resize=400x300'}} />
-                </View>
-                <View style={styles.usernameAndEmail}>
-                    <Text style={styles.username}>Giri Aakula</Text>
-                    <Text style={styles.email}>@giriaakula</Text>
-                </View>
-            </View>
-            <View style={styles.phoneContainer}>
-                <FontAwesome name="phone" size={24} color="#0e76bd" />
-                <Text style={styles.rightText}>+91-9133074826</Text>
-            </View>
-            <View style={styles.phoneContainer}>
-            <MaterialCommunityIcons name="email" size={24} color="#0e76bd" />
-                <Text style={styles.rightText}>giriakula3@gmail.com</Text>
-            </View>
+const services = [
+  { icon: 'motorbike', label: 'Motorcycles & scooters' },
+  { icon: 'car-hatchback', label: 'Cars & SUVs' },
+  { icon: 'ev-station', label: 'Electric vehicles' },
+  { icon: 'van-utility', label: 'Vans & pickups' },
+  { icon: 'truck-outline', label: 'Trucks & buses' },
+  { icon: 'tractor', label: 'Tractors & farm vehicles' },
+];
 
-            <View style={styles.heading}>
-                <Text style={styles.headingText}>Your Details</Text>
-            </View>
-
-            <View style={styles.mainBox}>
-
-            <View style={[styles.phoneContainer, styles.mainContainer]}>
-                <MaterialIcons name="account-box" size={24} color="#0e76bd" />
-                <Text style={[styles.rightText, styles.mainText]}>Account Details</Text>
-            </View>
-
-            <View style={[styles.phoneContainer, styles.mainContainer]}>
-                <MaterialCommunityIcons name="frequently-asked-questions" size={24} color="#0e76bd" />
-                <Text style={[styles.rightText, styles.mainText]}>FAQ</Text>
-            </View>
-
-            <View style={[styles.phoneContainer, styles.mainContainer]}>
-                <MaterialIcons name="settings" size={24} color="#0e76bd" />
-                <Text style={[styles.rightText, styles.mainText]}>Settings</Text>
-            </View>
-
-            <View >
-                <Pressable onPress={handleLogout} style={[styles.phoneContainer, styles.mainContainer]}>
-                <MaterialIcons name="logout" size={24} color="#0e76bd" />
-                <Text style={[styles.rightText, styles.mainText]}>Log out</Text>
-                </Pressable>
-            </View>
-
-            </View>
-        </View>
-    );
+function DetailRow({ icon, label, value }) {
+  return (
+    <View style={styles.detailRow}>
+      <View style={styles.detailIcon}>
+        <MaterialCommunityIcons name={icon} size={17} color={colors.green} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.detailLabel}>{label}</Text>
+        <Text style={styles.detailValue}>{value}</Text>
+      </View>
+    </View>
+  );
 }
 
-const styles = StyleSheet.create({
-    img: {
-        width: 90,
-        height: 90,
-        borderRadius:50
-    },
-    profileAndUsername:{
-        marginTop:50,
-        marginLeft:30,
-        flexDirection:'row',
-        alignItems:'center',
-        marginBottom:30
-    },
-    usernameAndEmail:{
-        marginLeft:30,
-        color:'#505050'
-    },
-    username:{
-        fontSize:20,
-        fontWeight:'bold',
-        marginBottom:5,
-        color:'#505050',
-        letterSpacing:1.1
-    },
-    email:{
-        color:'#505050'
-    },
-    phoneContainer:{
-        flexDirection:'row',
-        width:'50%',
-        alignItems:'center',
-        marginLeft:20,
-        marginBottom:10
-    },
-    rightText:{
-        marginLeft:20
-    },
-    heading:{
-        marginTop:40,
-        marginLeft:20,
-    },
-    headingText:{
-        fontSize:20,
-        fontWeight:'bold',
-        color:"#505050"
-    },
-    mainBox:{
-        marginRight:20,
-        paddingTop:20
-    },
-    mainContainer:{
-        marginTop:20
-    },
-    mainText:{
-        fontSize:17
-    }
-  });
+export default function ProfileScreen() {
+  return (
+    <Page>
+      <TopBar />
+      <PageTitle eyebrow="WORKSHOP SETTINGS" title="Your garage" subtitle="Keep your team and service details up to date." />
+
+      <View style={styles.profileCard}>
+        <View style={styles.garageLogo}>
+          <MaterialCommunityIcons name="garage-variant" size={27} color={colors.lime} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.garageName}>Emecho Auto Care</Text>
+          <Text style={styles.garageAddress}>Indiranagar · Bengaluru, Karnataka</Text>
+          <View style={styles.openState}>
+            <View style={styles.greenDot} />
+            <Text style={styles.openLabel}>Open today · 9:00 AM–7:00 PM</Text>
+          </View>
+        </View>
+        <MaterialCommunityIcons name="pencil-outline" size={18} color="#FFFFFF" />
+      </View>
+
+      <SectionTitle title="Garage details" />
+      <View style={styles.detailsCard}>
+        <DetailRow icon="account-outline" label="Owner" value="Raj Anand" />
+        <View style={styles.divider} />
+        <DetailRow icon="phone-outline" label="Contact" value="+91 98765 43210" />
+        <View style={styles.divider} />
+        <DetailRow icon="email-outline" label="Email" value="service@emecho.example" />
+        <View style={styles.divider} />
+        <DetailRow icon="account-group" label="Workshop team" value="6 technicians · 4 service bays" />
+      </View>
+
+      <SectionTitle title="Vehicle capabilities" />
+      <View style={styles.serviceCard}>
+        <Text style={styles.serviceIntro}>Your garage can accept jobs for all kinds of journeys.</Text>
+        <View style={styles.serviceGrid}>
+          {services.map((service) => (
+            <View key={service.label} style={styles.serviceItem}>
+              <MaterialCommunityIcons name={service.icon} size={18} color={colors.green} />
+              <Text style={styles.serviceLabel}>{service.label}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      <SectionTitle title="Connected operations" />
+      <View style={styles.syncCard}>
+        <View style={styles.syncIcon}>
+          <MaterialCommunityIcons name="cloud-outline" size={20} color={colors.blue} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.syncTitle}>Demo workspace</Text>
+          <Text style={styles.syncText}>Jobs, requests, and orders are sample data stored in app memory. Add a secure garage API to connect real customers and suppliers.</Text>
+        </View>
+      </View>
+      <Text style={styles.version}>EMECHO WORKSHOP · APP PREVIEW</Text>
+    </Page>
+  );
+}
+
+const styles = {
+  profileCard: { backgroundColor: colors.greenDark, borderRadius: 19, padding: 17, flexDirection: 'row', alignItems: 'center' },
+  garageLogo: { width: 49, height: 49, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  garageName: { color: '#FFFFFF', fontSize: 15, fontWeight: '900' },
+  garageAddress: { color: '#C6D7CC', fontSize: 10, marginTop: 4 },
+  openState: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
+  greenDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.lime, marginRight: 6 },
+  openLabel: { color: colors.lime, fontSize: 9, fontWeight: '800' },
+  detailsCard: { backgroundColor: colors.surface, borderRadius: 17, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 15 },
+  detailRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 13 },
+  detailIcon: { width: 33, height: 33, borderRadius: 11, backgroundColor: colors.greenTint, alignItems: 'center', justifyContent: 'center', marginRight: 11 },
+  detailLabel: { color: colors.muted, fontSize: 9, fontWeight: '700' },
+  detailValue: { color: colors.ink, fontSize: 11, fontWeight: '800', marginTop: 3 },
+  divider: { height: 1, backgroundColor: colors.line },
+  serviceCard: { backgroundColor: colors.surface, borderRadius: 17, borderWidth: 1, borderColor: colors.line, padding: 15 },
+  serviceIntro: { color: colors.muted, fontSize: 11, lineHeight: 16, marginBottom: 13 },
+  serviceGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  serviceItem: { width: '50%', flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingRight: 6 },
+  serviceLabel: { color: colors.ink, fontSize: 10, fontWeight: '700', marginLeft: 7, flexShrink: 1 },
+  syncCard: { flexDirection: 'row', backgroundColor: colors.blueTint, borderRadius: 16, padding: 14, alignItems: 'flex-start' },
+  syncIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginRight: 10 },
+  syncTitle: { color: colors.ink, fontSize: 11, fontWeight: '900' },
+  syncText: { color: colors.muted, fontSize: 10, lineHeight: 15, marginTop: 4 },
+  version: { color: colors.muted, fontSize: 9, textAlign: 'center', letterSpacing: 1, marginTop: 22 },
+};

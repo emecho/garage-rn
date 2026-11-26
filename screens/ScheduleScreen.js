@@ -1,0 +1,192 @@
+import React, { useState } from 'react';
+import { Modal, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useGarage } from '../context/GarageContext';
+import { AppointmentCard } from '../components/JobCards';
+import { ActionButton, Badge, Page, PageTitle, SectionTitle, TopBar } from '../components/GarageUI';
+import { colors } from '../theme';
+
+const filters = ['All jobs', 'Waiting', 'In progress', 'Completed'];
+
+function NewJobModal({ visible, onClose, onSave }) {
+  const [customer, setCustomer] = useState('');
+  const [phone, setPhone] = useState('');
+  const [vehicle, setVehicle] = useState('');
+  const [plate, setPlate] = useState('');
+  const [service, setService] = useState('');
+  const [time, setTime] = useState('');
+  const [error, setError] = useState('');
+
+  const save = () => {
+    if (!customer.trim() || !vehicle.trim() || !service.trim() || !time.trim()) {
+      setError('Add the customer, vehicle, service, and time to create this job.');
+      return;
+    }
+    onSave({
+      customer: customer.trim(),
+      phone: phone.trim() || 'Not provided',
+      vehicle: vehicle.trim(),
+      plate: plate.trim() || 'Registration not added',
+      service: service.trim(),
+      time: time.trim(),
+    });
+    setCustomer('');
+    setPhone('');
+    setVehicle('');
+    setPlate('');
+    setService('');
+    setTime('');
+    setError('');
+    onClose();
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={styles.modalBackdrop}>
+        <View style={styles.modalCard}>
+          <View style={styles.modalHeader}>
+            <View>
+              <Text style={styles.modalEyebrow}>WORKSHOP</Text>
+              <Text style={styles.modalTitle}>Add a service job</Text>
+            </View>
+            <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Close">
+              <MaterialCommunityIcons name="close" size={22} color={colors.muted} />
+            </TouchableOpacity>
+          </View>
+          <TextInput value={customer} onChangeText={setCustomer} placeholder="Customer name *" style={styles.input} />
+          <TextInput value={phone} onChangeText={setPhone} placeholder="Customer phone" keyboardType="phone-pad" style={styles.input} />
+          <TextInput value={vehicle} onChangeText={setVehicle} placeholder="Vehicle make & model *" style={styles.input} />
+          <TextInput value={plate} onChangeText={setPlate} placeholder="Registration number" style={styles.input} />
+          <TextInput value={service} onChangeText={setService} placeholder="Service or repair *" style={styles.input} />
+          <TextInput value={time} onChangeText={setTime} placeholder="Appointment time * (e.g. 04:30 PM)" style={styles.input} />
+          {!!error && <Text style={styles.errorText}>{error}</Text>}
+          <View style={styles.modalActions}>
+            <ActionButton label="Cancel" variant="secondary" onPress={onClose} />
+            <ActionButton label="Add to schedule" icon="check" onPress={save} />
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+export default function ScheduleScreen() {
+  const { appointments, updateJobStatus, addAppointment } = useGarage();
+  const [filter, setFilter] = useState('All jobs');
+  const [modalVisible, setModalVisible] = useState(false);
+  const visibleJobs = filter === 'All jobs'
+    ? appointments
+    : appointments.filter((appointment) => appointment.status === filter);
+  const waitingCount = appointments.filter((appointment) => appointment.status === 'Waiting').length;
+  const activeCount = appointments.filter((appointment) => appointment.status === 'In progress').length;
+
+  return (
+    <Page>
+      <TopBar />
+      <PageTitle
+        eyebrow="SERVICE BAY · TODAY"
+        title="Your schedule"
+        subtitle="Every vehicle, every job, in one place."
+        action={<ActionButton label="New job" icon="plus" onPress={() => setModalVisible(true)} compact />}
+      />
+
+      <View style={styles.dayCard}>
+        <View style={styles.dayIcon}>
+          <MaterialCommunityIcons name="calendar-today" size={19} color={colors.green} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.dayTitle}>{new Date().toLocaleDateString('en-IN', { weekday: 'long', month: 'long', day: 'numeric' })}</Text>
+          <Text style={styles.daySubtitle}>Plan your bays and keep customers updated.</Text>
+        </View>
+        <Badge label={`${appointments.length} JOBS`} tone="success" />
+      </View>
+
+      <View style={styles.summaryRow}>
+        <View style={styles.summaryItem}>
+          <Text style={styles.summaryNumber}>{waitingCount}</Text>
+          <Text style={styles.summaryLabel}>Waiting</Text>
+        </View>
+        <View style={styles.summaryDivider} />
+        <View style={styles.summaryItem}>
+          <Text style={styles.summaryNumber}>{activeCount}</Text>
+          <Text style={styles.summaryLabel}>In progress</Text>
+        </View>
+        <View style={styles.summaryDivider} />
+        <View style={styles.summaryItem}>
+          <Text style={styles.summaryNumber}>{appointments.filter((job) => job.status === 'Completed').length}</Text>
+          <Text style={styles.summaryLabel}>Completed</Text>
+        </View>
+      </View>
+
+      <SectionTitle title="Jobs & service slots" />
+      <View style={styles.filterRow}>
+        {filters.map((item) => {
+          const selected = filter === item;
+          return (
+            <TouchableOpacity
+              key={item}
+              onPress={() => setFilter(item)}
+              style={[styles.filterChip, selected && styles.filterChipSelected]}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+            >
+              <Text style={[styles.filterText, selected && styles.filterTextSelected]}>{item}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      {visibleJobs.length ? visibleJobs.map((appointment) => (
+        <AppointmentCard
+          key={appointment.id}
+          appointment={appointment}
+          onComplete={() => updateJobStatus(appointment.id, 'Completed')}
+        />
+      )) : (
+        <View style={styles.emptyState}>
+          <MaterialCommunityIcons name="calendar-blank-outline" size={28} color={colors.muted} />
+          <Text style={styles.emptyTitle}>No {filter.toLowerCase()} jobs</Text>
+          <Text style={styles.emptyText}>Try another filter or add a new service job.</Text>
+        </View>
+      )}
+      <Text style={styles.footnote}>Accepting a customer request automatically adds a job to this schedule.</Text>
+
+      {modalVisible && (
+        <NewJobModal
+          visible={modalVisible}
+          onClose={() => setModalVisible(false)}
+          onSave={addAppointment}
+        />
+      )}
+    </Page>
+  );
+}
+
+const styles = {
+  dayCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.greenTint, padding: 14, borderRadius: 16 },
+  dayIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginRight: 11 },
+  dayTitle: { color: colors.ink, fontSize: 12, fontWeight: '800' },
+  daySubtitle: { color: colors.muted, fontSize: 10, marginTop: 4 },
+  summaryRow: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 16, paddingVertical: 15, marginTop: 12, borderWidth: 1, borderColor: colors.line },
+  summaryItem: { flex: 1, alignItems: 'center' },
+  summaryNumber: { color: colors.ink, fontSize: 20, fontWeight: '900' },
+  summaryLabel: { color: colors.muted, fontSize: 10, fontWeight: '700', marginTop: 3 },
+  summaryDivider: { width: 1, backgroundColor: colors.line },
+  filterRow: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 14 },
+  filterChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, backgroundColor: colors.surface, marginRight: 7, marginBottom: 6, borderWidth: 1, borderColor: colors.line },
+  filterChipSelected: { backgroundColor: colors.greenDark, borderColor: colors.greenDark },
+  filterText: { color: colors.muted, fontSize: 10, fontWeight: '800' },
+  filterTextSelected: { color: '#FFFFFF' },
+  emptyState: { alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 18, padding: 24 },
+  emptyTitle: { color: colors.ink, fontSize: 14, fontWeight: '800', marginTop: 10 },
+  emptyText: { color: colors.muted, fontSize: 11, marginTop: 5, textAlign: 'center' },
+  footnote: { color: colors.muted, fontSize: 10, lineHeight: 16, marginTop: 8 },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(20,35,28,0.55)', justifyContent: 'center', padding: 16 },
+  modalCard: { backgroundColor: colors.background, borderRadius: 22, padding: 19, maxWidth: 520, width: '100%', alignSelf: 'center', maxHeight: '95%' },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
+  modalEyebrow: { color: colors.green, fontWeight: '900', fontSize: 9, letterSpacing: 1.2 },
+  modalTitle: { color: colors.ink, fontWeight: '900', fontSize: 20, marginTop: 4 },
+  input: { height: 46, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: 13, marginBottom: 9, color: colors.ink, fontSize: 12 },
+  errorText: { color: colors.red, fontSize: 11, marginBottom: 8 },
+  modalActions: { flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap', marginTop: 4 },
+};

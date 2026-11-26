@@ -1,42 +1,71 @@
-import * as React from 'react';
-import { Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Text, TouchableOpacity, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { MaterialIcons } from '@expo/vector-icons';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import TicketScreen from './TicketScreen'
-import PaymentScreen from './PaymentScreen'
-import ProfileScreen from './ProfileScreen'
+import DashboardScreen from './DashboardScreen';
+import ScheduleScreen from './ScheduleScreen';
+import RequestsScreen from './RequestsScreen';
+import PartsScreen from './PartsScreen';
+import ProfileScreen from './ProfileScreen';
+import { colors } from '../theme';
 
-const Tab = createBottomTabNavigator();
+const routes = [
+  { name: 'Dashboard', icon: 'view-dashboard-outline', component: DashboardScreen },
+  { name: 'Schedule', icon: 'calendar-month-outline', component: ScheduleScreen },
+  { name: 'Requests', icon: 'inbox-arrow-down-outline', component: RequestsScreen },
+  { name: 'Parts', icon: 'package-variant-closed', component: PartsScreen },
+  { name: 'Garage', icon: 'garage-variant', component: ProfileScreen },
+];
 
-export default function Tabs({ navigation }) {
+export default function Tabs() {
+  const [activeRoute, setActiveRoute] = useState('Dashboard');
+  const navigation = { navigate: setActiveRoute };
 
-    return (
-        <Tab.Navigator
-            screenOptions={({ route }) => ({
-                tabBarIcon: ({ focused, color, size }) => {
-                    let iconName;
-
-                    if (route.name === 'Tickets') {
-                        iconName = focused ? 'ticket-confirmation' : 'ticket-confirmation-outline';
-                    } else if (route.name === 'Payments') {
-                        return <MaterialIcons name="payment" size={size} color={color} />
-                    } else if (route.name === 'Profile') {
-                        iconName = "face-profile";
-                    }
-
-                    // You can return any component that you like here!
-                    return <MaterialCommunityIcons name={iconName} size={size} color={color} />;
-                },
-            })}
-            tabBarOptions={{
-                activeTintColor: '#0e76bd',
-                inactiveTintColor: 'gray',
-            }}
-        >
-            <Tab.Screen name="Tickets" component={TicketScreen} />
-            <Tab.Screen name="Payments" component={PaymentScreen} />
-            <Tab.Screen name="Profile" component={ProfileScreen} />
-        </Tab.Navigator>
-    );
+  return (
+    <View style={styles.container}>
+      {routes.map(({ name, component: Screen }) => (
+        <View key={name} style={[styles.screen, activeRoute !== name && styles.hiddenScreen]}>
+          <Screen navigation={navigation} />
+        </View>
+      ))}
+      <View style={styles.tabBar}>
+        {routes.map(({ name, icon }) => {
+          const selected = activeRoute === name;
+          return (
+            <TouchableOpacity
+              key={name}
+              onPress={() => setActiveRoute(name)}
+              style={styles.tab}
+              accessibilityRole="tab"
+              accessibilityLabel={name}
+              accessibilityState={{ selected }}
+            >
+              <MaterialCommunityIcons name={icon} size={21} color={selected ? colors.green : colors.muted} />
+              <Text style={[styles.tabLabel, selected && styles.tabLabelSelected]}>{name}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </View>
+  );
 }
+
+const styles = {
+  container: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1 },
+  hiddenScreen: { display: 'none' },
+  tabBar: {
+    minHeight: 62,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    paddingHorizontal: 5,
+    paddingTop: 5,
+    paddingBottom: 5,
+  },
+  tab: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  tabLabel: { color: colors.muted, fontSize: 9, fontWeight: '700', marginTop: 3 },
+  tabLabelSelected: { color: colors.green, fontWeight: '900' },
+};
