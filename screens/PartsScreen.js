@@ -76,7 +76,7 @@ function OrderReviewModal({ visible, onClose, onPlace, items, total }) {
             <Text style={styles.totalLabel}>Estimated total</Text>
             <Text style={styles.totalPrice}>{formatCurrency(total)}</Text>
           </View>
-          <Text style={styles.modalNote}>This creates a purchase order in your demo workspace. It does not contact the supplier.</Text>
+          <Text style={styles.modalNote}>This records a purchase order for your garage. Supplier fulfillment is not connected yet.</Text>
           <View style={styles.modalActions}>
             <ActionButton label="Cancel" variant="secondary" onPress={onClose} />
             <ActionButton
@@ -219,7 +219,7 @@ export default function PartsScreen() {
           )}
         </>
       )}
-      <Text style={styles.disclaimer}>Sample inventory and suppliers · Orders are stored locally in this demo and are not sent externally.</Text>
+      <Text style={styles.disclaimer}>Inventory and orders are saved to the protected Emecho API. Supplier fulfillment is not connected yet.</Text>
 
       {reviewVisible && (
         <OrderReviewModal

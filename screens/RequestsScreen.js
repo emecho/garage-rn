@@ -9,7 +9,7 @@ import { colors } from '../theme';
 const filters = ['New', 'Accepted', 'Declined', 'All'];
 
 export default function RequestsScreen() {
-  const { requests, acceptRequest, declineRequest } = useGarage();
+  const { requests, acceptRequest, declineRequest, quoteRequest, invoiceRequest, updateRequestStatus } = useGarage();
   const [filter, setFilter] = useState('New');
   const newCount = requests.filter((request) => request.status === 'New').length;
   const visibleRequests = filter === 'All'
@@ -60,6 +60,9 @@ export default function RequestsScreen() {
           request={request}
           onAccept={() => acceptRequest(request.id)}
           onDecline={() => declineRequest(request.id)}
+          onQuote={request.status === 'Accepted' ? () => quoteRequest(request.id) : undefined}
+          onInvoice={request.status === 'Accepted' ? () => invoiceRequest(request.id) : undefined}
+          onStartJob={request.status === 'Accepted' ? () => updateRequestStatus(request.id, 'in_progress', 'Technician started the repair') : undefined}
         />
       )) : (
         <View style={styles.emptyState}>

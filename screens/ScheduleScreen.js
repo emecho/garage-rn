@@ -15,11 +15,12 @@ function NewJobModal({ visible, onClose, onSave }) {
   const [plate, setPlate] = useState('');
   const [service, setService] = useState('');
   const [time, setTime] = useState('');
+  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [error, setError] = useState('');
 
   const save = () => {
-    if (!customer.trim() || !vehicle.trim() || !service.trim() || !time.trim()) {
-      setError('Add the customer, vehicle, service, and time to create this job.');
+    if (!customer.trim() || !vehicle.trim() || !service.trim() || !time.trim() || !date.trim()) {
+      setError('Add the customer, vehicle, service, date, and time to create this job.');
       return;
     }
     onSave({
@@ -29,6 +30,7 @@ function NewJobModal({ visible, onClose, onSave }) {
       plate: plate.trim() || 'Registration not added',
       service: service.trim(),
       time: time.trim(),
+      date: date.trim(),
     });
     setCustomer('');
     setPhone('');
@@ -36,6 +38,7 @@ function NewJobModal({ visible, onClose, onSave }) {
     setPlate('');
     setService('');
     setTime('');
+    setDate(new Date().toISOString().slice(0, 10));
     setError('');
     onClose();
   };
@@ -58,6 +61,7 @@ function NewJobModal({ visible, onClose, onSave }) {
           <TextInput value={vehicle} onChangeText={setVehicle} placeholder="Vehicle make & model *" style={styles.input} />
           <TextInput value={plate} onChangeText={setPlate} placeholder="Registration number" style={styles.input} />
           <TextInput value={service} onChangeText={setService} placeholder="Service or repair *" style={styles.input} />
+          <TextInput value={date} onChangeText={setDate} placeholder="Appointment date * (YYYY-MM-DD)" style={styles.input} />
           <TextInput value={time} onChangeText={setTime} placeholder="Appointment time * (e.g. 04:30 PM)" style={styles.input} />
           {!!error && <Text style={styles.errorText}>{error}</Text>}
           <View style={styles.modalActions}>
@@ -71,7 +75,7 @@ function NewJobModal({ visible, onClose, onSave }) {
 }
 
 export default function ScheduleScreen() {
-  const { appointments, updateJobStatus, addAppointment } = useGarage();
+  const { appointments, updateJobStatus, addAppointment, resources, assignJobResources, parts, addJobPart } = useGarage();
   const [filter, setFilter] = useState('All jobs');
   const [modalVisible, setModalVisible] = useState(false);
   const visibleJobs = filter === 'All jobs'
@@ -106,6 +110,17 @@ export default function ScheduleScreen() {
           <Text style={styles.summaryNumber}>{waitingCount}</Text>
           <Text style={styles.summaryLabel}>Waiting</Text>
         </View>
+
+        <View style={styles.resourceRow}>
+          <View style={styles.resourceCard}>
+            <Text style={styles.resourceLabel}>TECHNICIANS</Text>
+            <Text style={styles.resourceValue}>{resources?.technicians?.length || 0} on roster</Text>
+          </View>
+          <View style={styles.resourceCard}>
+            <Text style={styles.resourceLabel}>SERVICE BAYS</Text>
+            <Text style={styles.resourceValue}>{(resources?.bays || []).filter((bay) => bay.status !== 'maintenance').length} available</Text>
+          </View>
+        </View>
         <View style={styles.summaryDivider} />
         <View style={styles.summaryItem}>
           <Text style={styles.summaryNumber}>{activeCount}</Text>
@@ -137,11 +152,42 @@ export default function ScheduleScreen() {
       </View>
 
       {visibleJobs.length ? visibleJobs.map((appointment) => (
-        <AppointmentCard
-          key={appointment.id}
-          appointment={appointment}
-          onComplete={() => updateJobStatus(appointment.id, 'Completed')}
-        />
+        <View key={appointment.id}>
+          <AppointmentCard
+            appointment={appointment}
+            onComplete={() => updateJobStatus(appointment.id, 'Completed')}
+          />
+          <View style={styles.assignmentRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.assignmentLabel}>TECHNICIAN</Text>
+              <View style={styles.assignmentOptions}>
+                {(resources?.technicians || []).slice(0, 3).map((technician) => (
+                  <TouchableOpacity
+                    key={technician.id}
+                    onPress={() => assignJobResources(appointment.id, technician.id, appointment.bayId)}
+                    style={[styles.assignmentChip, appointment.technicianId === technician.id && styles.assignmentSelected]}
+                  >
+                    <Text style={[styles.assignmentText, appointment.technicianId === technician.id && styles.assignmentTextSelected]}>{technician.name.split(' ')[0]}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.assignmentLabel}>SERVICE BAY</Text>
+              <View style={styles.assignmentOptions}>
+                {(resources?.bays || []).filter((bay) => bay.status !== 'maintenance').slice(0, 3).map((bay) => (
+                  <TouchableOpacity
+                    key={bay.id}
+                    onPress={() => assignJobResources(appointment.id, appointment.technicianId, bay.id)}
+                    style={[styles.assignmentChip, appointment.bayId === bay.id && styles.assignmentSelected]}
+                  >
+                    <Text style={[styles.assignmentText, appointment.bayId === bay.id && styles.assignmentTextSelected]}>{bay.name.replace('Bay ', 'B')}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+          </View>
+        </View>
       )) : (
         <View style={styles.emptyState}>
           <MaterialCommunityIcons name="calendar-blank-outline" size={28} color={colors.muted} />
@@ -172,6 +218,17 @@ const styles = {
   summaryNumber: { color: colors.ink, fontSize: 20, fontWeight: '900' },
   summaryLabel: { color: colors.muted, fontSize: 10, fontWeight: '700', marginTop: 3 },
   summaryDivider: { width: 1, backgroundColor: colors.line },
+  resourceRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  resourceCard: { flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 12 },
+  resourceLabel: { color: colors.muted, fontSize: 8, fontWeight: '900', letterSpacing: 1 },
+  resourceValue: { color: colors.ink, fontSize: 11, fontWeight: '900', marginTop: 5 },
+  assignmentRow: { flexDirection: 'row', gap: 8, marginTop: -5, marginBottom: 11, backgroundColor: '#F8FAF8', borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 10 },
+  assignmentLabel: { color: colors.muted, fontSize: 8, fontWeight: '900', letterSpacing: 0.8, marginBottom: 6 },
+  assignmentOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
+  assignmentChip: { paddingHorizontal: 8, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
+  assignmentSelected: { backgroundColor: colors.green, borderColor: colors.green },
+  assignmentText: { color: colors.muted, fontSize: 9, fontWeight: '800' },
+  assignmentTextSelected: { color: '#FFFFFF' },
   filterRow: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 14 },
   filterChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, backgroundColor: colors.surface, marginRight: 7, marginBottom: 6, borderWidth: 1, borderColor: colors.line },
   filterChipSelected: { backgroundColor: colors.greenDark, borderColor: colors.greenDark },

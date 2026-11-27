@@ -14,7 +14,7 @@ export async function connectToCustomer(phone, method) {
   }
 }
 
-export function RequestCard({ request, onAccept, onDecline }) {
+export function RequestCard({ request, onAccept, onDecline, onQuote, onInvoice, onStartJob }) {
   const tone = request.status === 'Accepted' ? 'success' : request.status === 'Declined' ? 'danger' : 'warning';
   return (
     <View style={styles.card}>
@@ -65,7 +65,14 @@ export function RequestCard({ request, onAccept, onDecline }) {
             {request.status === 'Accepted' ? 'Customer request is on your schedule.' : 'This request was declined.'}
           </Text>
         )}
-        {request.status !== 'Declined' && (
+        {request.status === 'Accepted' && (
+          <View style={styles.requestWorkflowActions}>
+            {!!onQuote && <ActionButton label="Send quote" icon="file-document-outline" onPress={onQuote} variant="secondary" compact />}
+            {!!onInvoice && <ActionButton label="Generate invoice" icon="receipt" onPress={onInvoice} variant="secondary" compact />}
+            {!!onStartJob && <ActionButton label="Start repair" icon="tools" onPress={onStartJob} compact />}
+          </View>
+        )}
+        {request.status === 'Accepted' && !!request.phone && (
           <View style={styles.contactActions}>
             <IconButton icon="phone-outline" accessibilityLabel={`Call ${request.customer}`} onPress={() => connectToCustomer(request.phone, 'call')} />
             <IconButton icon="message-text-outline" accessibilityLabel={`Message ${request.customer}`} onPress={() => connectToCustomer(request.phone, 'message')} />
@@ -144,6 +151,7 @@ const styles = {
   detailText: { color: colors.muted, fontSize: 10, marginLeft: 7, flexShrink: 1 },
   actions: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', paddingTop: 12, marginTop: 1 },
   statusNote: { color: colors.green, fontSize: 11, fontWeight: '700', flex: 1, paddingVertical: 8 },
+  requestWorkflowActions: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 8 },
   contactActions: { flexDirection: 'row', marginLeft: 'auto', marginTop: 2 },
   appointmentCard: {
     backgroundColor: colors.surface,

@@ -6,6 +6,7 @@ import ScheduleScreen from './ScheduleScreen';
 import RequestsScreen from './RequestsScreen';
 import PartsScreen from './PartsScreen';
 import ProfileScreen from './ProfileScreen';
+import NotificationsScreen from './NotificationsScreen';
 import { colors } from '../theme';
 
 const routes = [
@@ -14,6 +15,7 @@ const routes = [
   { name: 'Requests', icon: 'inbox-arrow-down-outline', component: RequestsScreen },
   { name: 'Parts', icon: 'package-variant-closed', component: PartsScreen },
   { name: 'Garage', icon: 'garage-variant', component: ProfileScreen },
+  { name: 'Alerts', icon: 'bell-outline', component: NotificationsScreen },
 ];
 
 export default function Tabs() {

@@ -3,6 +3,8 @@ import { Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Page, PageTitle, SectionTitle, TopBar } from '../components/GarageUI';
 import { colors } from '../theme';
+import { useAuth } from '../context/AuthContext';
+import { useGarage } from '../context/GarageContext';
 
 const services = [
   { icon: 'motorbike', label: 'Motorcycles & scooters' },
@@ -28,6 +30,8 @@ function DetailRow({ icon, label, value }) {
 }
 
 export default function ProfileScreen() {
+  const { user } = useAuth();
+  const { garage, resources } = useGarage();
   return (
     <Page>
       <TopBar />
@@ -38,11 +42,11 @@ export default function ProfileScreen() {
           <MaterialCommunityIcons name="garage-variant" size={27} color={colors.lime} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.garageName}>Emecho Auto Care</Text>
-          <Text style={styles.garageAddress}>Indiranagar · Bengaluru, Karnataka</Text>
+          <Text style={styles.garageName}>{garage?.name || 'Your garage'}</Text>
+          <Text style={styles.garageAddress}>{garage?.address || 'Address not provided'}</Text>
           <View style={styles.openState}>
             <View style={styles.greenDot} />
-            <Text style={styles.openLabel}>Open today · 9:00 AM–7:00 PM</Text>
+            <Text style={styles.openLabel}>{garage?.status || user.garageStatus || 'Accreditation pending'}</Text>
           </View>
         </View>
         <MaterialCommunityIcons name="pencil-outline" size={18} color="#FFFFFF" />
@@ -50,13 +54,13 @@ export default function ProfileScreen() {
 
       <SectionTitle title="Garage details" />
       <View style={styles.detailsCard}>
-        <DetailRow icon="account-outline" label="Owner" value="Raj Anand" />
+        <DetailRow icon="account-outline" label="Owner" value={user.name} />
         <View style={styles.divider} />
-        <DetailRow icon="phone-outline" label="Contact" value="+91 98765 43210" />
+        <DetailRow icon="phone-outline" label="Contact" value={garage?.phone || 'Not provided'} />
         <View style={styles.divider} />
-        <DetailRow icon="email-outline" label="Email" value="service@emecho.example" />
+        <DetailRow icon="email-outline" label="Email" value={user.email} />
         <View style={styles.divider} />
-        <DetailRow icon="account-group" label="Workshop team" value="6 technicians · 4 service bays" />
+        <DetailRow icon="account-group" label="Workshop team" value={`${resources.technicians.length} technicians · ${resources.bays.length} service bays`} />
       </View>
 
       <SectionTitle title="Vehicle capabilities" />
@@ -78,8 +82,8 @@ export default function ProfileScreen() {
           <MaterialCommunityIcons name="cloud-outline" size={20} color={colors.blue} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.syncTitle}>Demo workspace</Text>
-          <Text style={styles.syncText}>Jobs, requests, and orders are sample data stored in app memory. Add a secure garage API to connect real customers and suppliers.</Text>
+          <Text style={styles.syncTitle}>Protected garage workspace</Text>
+          <Text style={styles.syncText}>Your session is authenticated and scoped to this accredited garage. Access can be revoked by Emecho administration.</Text>
         </View>
       </View>
       <Text style={styles.version}>EMECHO WORKSHOP · APP PREVIEW</Text>

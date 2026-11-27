@@ -1,153 +1,177 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
-
-const initialAppointments = [
-  {
-    id: 'job-1042',
-    customer: 'Arjun Mehta',
-    phone: '+91 98765 43210',
-    vehicle: 'Hyundai Creta',
-    plate: 'KA 03 MN 4821',
-    service: 'Periodic service · 30,000 km',
-    time: '09:30 AM',
-    status: 'In progress',
-  },
-  {
-    id: 'job-1043',
-    customer: 'Nisha Rao',
-    phone: '+91 98450 21678',
-    vehicle: 'Honda Activa 6G',
-    plate: 'KA 05 JP 1084',
-    service: 'Front brake inspection',
-    time: '11:00 AM',
-    status: 'Waiting',
-  },
-  {
-    id: 'job-1044',
-    customer: 'Dev Shah',
-    phone: '+91 99002 55441',
-    vehicle: 'Tata Nexon EV',
-    plate: 'KA 51 EV 2210',
-    service: 'Charging & battery check',
-    time: '01:30 PM',
-    status: 'Waiting',
-  },
-  {
-    id: 'job-1045',
-    customer: 'Priya Iyer',
-    phone: '+91 98860 77332',
-    vehicle: 'Maruti Baleno',
-    plate: 'KA 04 AB 5702',
-    service: 'Clutch replacement',
-    time: '03:15 PM',
-    status: 'Waiting',
-  },
-];
-
-const initialRequests = [
-  {
-    id: 'request-2084',
-    customer: 'Kavya Reddy',
-    phone: '+91 98452 17042',
-    vehicle: 'Royal Enfield Classic 350',
-    plate: 'KA 03 HD 2904',
-    issue: 'Engine is making a knocking sound',
-    location: 'Indiranagar, Bengaluru',
-    time: 'Today · 10:15 AM',
-    preferredTime: 'Today, 02:30 PM',
-    status: 'New',
-  },
-  {
-    id: 'request-2083',
-    customer: 'Rahul Nair',
-    phone: '+91 99001 46118',
-    vehicle: 'Toyota Innova Crysta',
-    plate: 'KA 01 MH 7316',
-    issue: 'Flat tyre and needs roadside assistance',
-    location: 'Old Airport Road, Bengaluru',
-    time: 'Today · 09:48 AM',
-    preferredTime: 'Today, 12:00 PM',
-    status: 'New',
-  },
-  {
-    id: 'request-2082',
-    customer: 'Sneha Kapoor',
-    phone: '+91 98861 87209',
-    vehicle: 'Mahindra XUV700',
-    plate: 'KA 03 NC 6085',
-    issue: 'AC not cooling; requests a workshop visit',
-    location: 'Domlur, Bengaluru',
-    time: 'Today · 08:55 AM',
-    preferredTime: 'Today, 04:00 PM',
-    status: 'Accepted',
-  },
-];
-
-const initialParts = [
-  { id: 'part-1', name: 'Oil filter · Hyundai / Kia', sku: 'OF-HK-204', stock: 3, minimum: 8, price: 420, supplier: 'Metro Auto Supply' },
-  { id: 'part-2', name: 'Front brake pad set · Honda', sku: 'BP-HO-118', stock: 12, minimum: 5, price: 1850, supplier: 'Emecho Parts Hub' },
-  { id: 'part-3', name: '10W-40 engine oil · 1L', sku: 'EO-1040-1L', stock: 5, minimum: 10, price: 590, supplier: 'Metro Auto Supply' },
-  { id: 'part-4', name: 'Tubeless tyre repair kit', sku: 'TRK-009', stock: 18, minimum: 6, price: 275, supplier: 'Emecho Parts Hub' },
-  { id: 'part-5', name: 'Cabin air filter · Tata', sku: 'AF-TA-077', stock: 2, minimum: 6, price: 680, supplier: 'Metro Auto Supply' },
-];
-
-const initialOrders = [
-  {
-    id: 'PO-1082',
-    supplier: 'Metro Auto Supply',
-    createdAt: 'Today · 08:40 AM',
-    status: 'In transit',
-    items: [{ id: 'part-3', name: '10W-40 engine oil · 1L', sku: 'EO-1040-1L', quantity: 12, price: 590 }],
-  },
-];
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { useAuth } from './AuthContext';
+import { apiRequest } from '../services/api';
 
 const GarageContext = createContext(null);
 
+function normalizeJob(item) {
+  const statuses = {
+    in_progress: 'In progress',
+    completed: 'Completed',
+    cancelled: 'Cancelled',
+    waiting: 'Waiting',
+    scheduled: 'Waiting',
+  };
+  return {
+    ...item,
+    customer: item.customerName || item.customer || 'Customer',
+    time: item.time || 'TBD',
+    status: statuses[item.status] || item.status || 'Waiting',
+  };
+}
+
+function normalizeRequest(item) {
+  const statuses = {
+    new: 'New',
+    accepted: 'Accepted',
+    declined: 'Declined',
+    quoted: 'Quoted',
+    approved: 'Accepted',
+    scheduled: 'Accepted',
+    in_progress: 'In progress',
+    parts_needed: 'In progress',
+    awaiting_payment: 'Awaiting payment',
+    completed: 'Completed',
+    delivered: 'Completed',
+    cancelled: 'Cancelled',
+  };
+  const preferred = [item.preferredDate, item.preferredTime].filter(Boolean).join(' · ');
+  return {
+    ...item,
+    customer: item.customerName || item.customer || 'Customer',
+    time: item.createdAt ? new Date(item.createdAt).toLocaleString('en-IN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : item.time,
+    preferredTime: preferred || item.preferredTime || 'Time not set',
+    status: statuses[item.status] || item.status || 'New',
+  };
+}
+
+function normalizeOrder(order) {
+  const statuses = {
+    received: 'Received',
+    awaiting_confirmation: 'Awaiting confirmation',
+    in_transit: 'In transit',
+    cancelled: 'Cancelled',
+  };
+  return {
+    ...order,
+    createdAt: order.createdAt ? new Date(order.createdAt).toLocaleString('en-IN') : 'Just now',
+    status: statuses[order.status] || order.status,
+    items: (order.items || []).map((item) => ({
+      id: item.partId || item.id,
+      name: item.name,
+      sku: item.sku,
+      quantity: item.quantity,
+      price: item.price,
+    })),
+  };
+}
+
 export function GarageProvider({ children }) {
-  const [appointments, setAppointments] = useState(initialAppointments);
-  const [requests, setRequests] = useState(initialRequests);
-  const [parts, setParts] = useState(initialParts);
-  const [orders, setOrders] = useState(initialOrders);
+  const { token, user } = useAuth();
+  const garageId = user.garageId;
+  const [appointments, setAppointments] = useState([]);
+  const [requests, setRequests] = useState([]);
+  const [parts, setParts] = useState([]);
+  const [orders, setOrders] = useState([]);
   const [cart, setCart] = useState({});
+  const [notifications, setNotifications] = useState([]);
+  const [garage, setGarage] = useState(null);
+  const [resources, setResources] = useState({ technicians: [], bays: [] });
+  const [loading, setLoading] = useState(true);
+  const [syncError, setSyncError] = useState('');
+
+  const callApi = (path, options) => apiRequest(path, token, options).catch((error) => {
+    setSyncError(error.message);
+    throw error;
+  });
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setSyncError('');
+    Promise.all([
+      callApi('/api/state'),
+      callApi(`/api/garages/${encodeURIComponent(garageId)}/resources`),
+    ])
+      .then(([data, resourceData]) => {
+        if (!active) return;
+        setAppointments((data.jobs || []).map(normalizeJob));
+        setRequests((data.requests || []).map(normalizeRequest));
+        setParts(data.parts || []);
+        setOrders((data.orders || []).map(normalizeOrder));
+        setNotifications((data.notifications || []).filter((item) => item.audience === 'garage'));
+        setGarage((data.garages || [])[0] || null);
+        setResources(resourceData);
+      })
+      .catch((error) => {
+        if (active) setSyncError(error.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, [token, garageId]);
 
   const acceptRequest = (requestId) => {
     const request = requests.find((item) => item.id === requestId);
     if (!request || request.status !== 'New') return;
 
-    setRequests((current) =>
-      current.map((item) => item.id === requestId ? { ...item, status: 'Accepted' } : item)
-    );
-    setAppointments((current) => [
-      {
-        id: `job-${request.id}`,
-        customer: request.customer,
-        phone: request.phone,
-        vehicle: request.vehicle,
-        plate: request.plate,
-        service: request.issue,
-        time: request.preferredTime.replace('Today, ', ''),
-        status: 'Waiting',
-      },
-      ...current,
-    ]);
+    callApi(`/api/requests/${encodeURIComponent(requestId)}/accept`, {
+      method: 'PATCH',
+      body: { garageId },
+    }).then(({ request: acceptedRequest, job }) => {
+      setSyncError('');
+      setRequests((current) => current.map((item) =>
+        item.id === requestId ? normalizeRequest(acceptedRequest) : item
+      ));
+      setAppointments((current) => [
+        normalizeJob(job),
+        ...current.filter((item) => item.id !== job.id),
+      ]);
+    }).catch(() => {});
   };
 
   const declineRequest = (requestId) => {
-    setRequests((current) =>
-      current.map((item) => item.id === requestId ? { ...item, status: 'Declined' } : item)
-    );
+    callApi(`/api/requests/${encodeURIComponent(requestId)}/decline`, {
+      method: 'PATCH',
+      body: { reason: 'Garage declined the request' },
+    }).then((updated) => {
+      setSyncError('');
+      setRequests((current) => current.map((item) =>
+        item.id === requestId ? normalizeRequest(updated) : item
+      ));
+    }).catch(() => {});
   };
 
   const updateJobStatus = (jobId, status) => {
-    setAppointments((current) =>
-      current.map((item) => item.id === jobId ? { ...item, status } : item)
-    );
+    callApi(`/api/jobs/${encodeURIComponent(jobId)}/status`, {
+      method: 'PATCH',
+      body: { status: status.toLowerCase().replace(/ /g, '_') },
+    }).then((updated) => {
+      setSyncError('');
+      setAppointments((current) => current.map((item) =>
+        item.id === jobId ? normalizeJob(updated) : item
+      ));
+    }).catch(() => {});
   };
 
   const addAppointment = (appointment) => {
-    setAppointments((current) => [
-      { ...appointment, id: `job-${Date.now()}`, status: 'Waiting' },
-      ...current,
-    ]);
+    callApi('/api/jobs', {
+      method: 'POST',
+      body: {
+        garageId,
+        customerName: appointment.customer,
+        phone: appointment.phone,
+        vehicle: appointment.vehicle,
+        plate: appointment.plate,
+        service: appointment.service,
+        date: appointment.date || new Date().toISOString().slice(0, 10),
+        time: appointment.time,
+      },
+    }).then((created) => {
+      setSyncError('');
+      setAppointments((current) => [normalizeJob(created), ...current]);
+    }).catch(() => {});
   };
 
   const setCartQuantity = (partId, quantity) => {
@@ -169,30 +193,119 @@ export function GarageProvider({ children }) {
 
     if (!items.length) return null;
 
-    const orderNumber = 1083 + orders.length - 1;
-    const order = {
-      id: `PO-${orderNumber}`,
-      supplier,
-      createdAt: 'Just now',
-      status: 'Awaiting confirmation',
-      items,
-    };
-    setOrders((current) => [order, ...current]);
-    setCart({});
-    return order.id;
+    callApi('/api/orders', {
+      method: 'POST',
+      body: {
+        garageId,
+        supplier,
+        items: items.map((item) => ({ partId: item.id, quantity: item.quantity })),
+      },
+    }).then((created) => {
+      setSyncError('');
+      setOrders((current) => [normalizeOrder(created), ...current]);
+      setCart({});
+    }).catch(() => {});
+    return null;
   };
 
   const receiveOrder = (orderId) => {
     const order = orders.find((item) => item.id === orderId);
     if (!order || order.status === 'Received') return;
 
-    setOrders((current) =>
-      current.map((item) => item.id === orderId ? { ...item, status: 'Received' } : item)
-    );
-    setParts((current) => current.map((part) => {
-      const orderedItem = order.items.find((item) => item.id === part.id);
-      return orderedItem ? { ...part, stock: part.stock + orderedItem.quantity } : part;
-    }));
+    callApi(`/api/orders/${encodeURIComponent(orderId)}/status`, {
+      method: 'PATCH',
+      body: { status: 'received' },
+    }).then((updated) => {
+      setSyncError('');
+      setOrders((current) => current.map((item) =>
+        item.id === orderId ? normalizeOrder(updated) : item
+      ));
+      setParts((current) => current.map((part) => {
+        const orderedItem = order.items.find((item) => item.id === part.id);
+        return orderedItem ? { ...part, stock: part.stock + orderedItem.quantity } : part;
+      }));
+    }).catch(() => {});
+  };
+
+  const quoteRequest = (requestId) => {
+    callApi(`/api/requests/${encodeURIComponent(requestId)}/quote`, {
+      method: 'POST',
+      body: {
+        labour: 1200,
+        tax: 0,
+        discount: 0,
+        items: [{ name: 'Inspection and diagnosis', quantity: 1, price: 800 }],
+      },
+    }).then((quote) => {
+      setSyncError('');
+      setRequests((current) => current.map((item) =>
+        item.id === requestId ? { ...item, status: 'Quoted', quote } : item
+      ));
+    }).catch(() => {});
+  };
+
+  const invoiceRequest = (requestId) => {
+    callApi(`/api/requests/${encodeURIComponent(requestId)}/invoice`, {
+      method: 'POST',
+      body: {},
+    }).then((invoice) => {
+      setSyncError('');
+      setRequests((current) => current.map((item) =>
+        item.id === requestId ? { ...item, status: 'Awaiting payment', invoice } : item
+      ));
+    }).catch(() => {});
+  };
+
+  const updateRequestStatus = (requestId, status, label) => {
+    callApi(`/api/requests/${encodeURIComponent(requestId)}/status`, {
+      method: 'PATCH',
+      body: { status, label },
+    }).then((updated) => {
+      setSyncError('');
+      setRequests((current) => current.map((item) =>
+        item.id === requestId ? normalizeRequest(updated) : item
+      ));
+    }).catch(() => {});
+  };
+
+  const markNotificationRead = (notificationId) => {
+    callApi(`/api/notifications/${encodeURIComponent(notificationId)}/read`, {
+      method: 'PATCH',
+      body: {},
+    }).then((updated) => {
+      setSyncError('');
+      setNotifications((current) => current.map((item) =>
+        item.id === notificationId ? updated : item
+      ));
+    }).catch(() => {});
+  };
+
+  const assignJobResources = (jobId, technicianId, bayId) => {
+    callApi(`/api/jobs/${encodeURIComponent(jobId)}/resources`, {
+      method: 'PATCH',
+      body: { technicianId, bayId },
+    }).then((updated) => {
+      setSyncError('');
+      setAppointments((current) => current.map((item) =>
+        item.id === jobId ? normalizeJob(updated) : item
+      ));
+    }).catch(() => {});
+  };
+
+  const addJobPart = (jobId, partId, quantity) => {
+    callApi(`/api/jobs/${encodeURIComponent(jobId)}/parts`, {
+      method: 'POST',
+      body: { partId, quantity },
+    }).catch(() => {});
+  };
+
+  const markAllNotificationsRead = () => {
+    callApi('/api/notifications/read-all?audience=garage', {
+      method: 'PATCH',
+    }).then(() => {
+      setSyncError('');
+      setNotifications((current) => current.map((item) => ({ ...item, read: true })));
+    }).catch(() => {});
   };
 
   const value = useMemo(() => ({
@@ -208,7 +321,19 @@ export function GarageProvider({ children }) {
     setCartQuantity,
     placeOrder,
     receiveOrder,
-  }), [appointments, requests, parts, orders, cart]);
+    quoteRequest,
+    invoiceRequest,
+    updateRequestStatus,
+    notifications,
+    resources,
+    garage,
+    loading,
+    syncError,
+    markNotificationRead,
+    assignJobResources,
+    addJobPart,
+    markAllNotificationsRead,
+  }), [appointments, requests, parts, orders, cart, notifications, resources, garage, loading, syncError, token, garageId]);
 
   return <GarageContext.Provider value={value}>{children}</GarageContext.Provider>;
 }

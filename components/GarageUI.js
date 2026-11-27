@@ -1,7 +1,8 @@
 import React from 'react';
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors, layout } from '../theme';
+import { useAuth } from '../context/AuthContext';
 
 export function Page({ children }) {
   return (
@@ -18,6 +19,12 @@ export function Page({ children }) {
 }
 
 export function TopBar() {
+  const { user, signOut } = useAuth();
+  const initials = (user.name || 'Garage')
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('');
   return (
     <View style={styles.topBar}>
       <View style={styles.brandMark}>
@@ -25,11 +32,19 @@ export function TopBar() {
       </View>
       <View style={{ flex: 1, marginLeft: 10 }}>
         <Text style={styles.brandText}>EMECHO <Text style={styles.brandAccent}>WORKSHOP</Text></Text>
-        <Text style={styles.topSubtitle}>Garage operations</Text>
+        <Text style={styles.topSubtitle}>{user.name} · Garage operations</Text>
       </View>
       <View style={styles.avatar}>
-        <Text style={styles.avatarText}>RA</Text>
+        <Text style={styles.avatarText}>{initials}</Text>
       </View>
+      <TouchableOpacity
+        onPress={() => signOut().catch((error) => Alert.alert('Sign out', error.message))}
+        accessibilityRole="button"
+        accessibilityLabel="Sign out of the workshop"
+        style={styles.signOut}
+      >
+        <MaterialCommunityIcons name="logout" size={18} color={colors.green} />
+      </TouchableOpacity>
     </View>
   );
 }
@@ -161,6 +176,7 @@ const styles = {
     borderColor: '#D4E7D7',
   },
   avatarText: { color: colors.greenDark, fontSize: 12, fontWeight: '800' },
+  signOut: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', marginLeft: 7 },
   pageTitle: { flexDirection: 'row', alignItems: 'center', marginBottom: 20 },
   eyebrow: { color: colors.green, fontSize: 10, fontWeight: '800', letterSpacing: 1.5, marginBottom: 6 },
   title: { color: colors.ink, fontSize: 27, lineHeight: 33, fontWeight: '800', letterSpacing: -0.5 },

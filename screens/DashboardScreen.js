@@ -2,12 +2,14 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useGarage } from '../context/GarageContext';
+import { useAuth } from '../context/AuthContext';
 import { AppointmentCard, RequestCard } from '../components/JobCards';
 import { ActionButton, Page, PageTitle, SectionTitle, StatCard, TopBar } from '../components/GarageUI';
 import { colors } from '../theme';
 
 export default function DashboardScreen({ navigation }) {
-  const { appointments, requests, acceptRequest, declineRequest, updateJobStatus, parts } = useGarage();
+  const { appointments, requests, acceptRequest, declineRequest, updateJobStatus, parts, loading, syncError } = useGarage();
+  const { user } = useAuth();
   const activeJobs = appointments.filter((item) => item.status !== 'Completed');
   const newRequests = requests.filter((item) => item.status === 'New');
   const lowStock = parts.filter((part) => part.stock <= part.minimum);
@@ -16,7 +18,18 @@ export default function DashboardScreen({ navigation }) {
   return (
     <Page>
       <TopBar />
-      <PageTitle eyebrow={date} title="Good morning, Raj" subtitle="Here’s what’s happening at your workshop today." />
+      <PageTitle eyebrow={date} title={`Welcome, ${user.name}`} subtitle="Here’s what’s happening at your workshop today." />
+
+      {syncError ? (
+        <View style={styles.syncError}>
+          <Text style={styles.syncErrorTitle}>Could not sync workshop data</Text>
+          <Text style={styles.syncErrorText}>{syncError}</Text>
+        </View>
+      ) : loading ? (
+        <View style={styles.syncError}>
+          <Text style={styles.syncErrorText}>Loading your authorized workshop data…</Text>
+        </View>
+      ) : null}
 
       <View style={styles.hero}>
         <View style={styles.heroCopy}>
@@ -85,7 +98,7 @@ export default function DashboardScreen({ navigation }) {
         </View>
         <ActionButton label="Review" onPress={() => navigation.navigate('Parts')} variant="secondary" compact />
       </View>
-      <Text style={styles.demoNote}>Demo workspace · Activity is stored on this device for this session.</Text>
+      <Text style={styles.demoNote}>Secure workshop session · Data access is limited to your accredited garage.</Text>
     </Page>
   );
 }
@@ -140,4 +153,7 @@ const styles = {
   noticeTitle: { color: colors.ink, fontWeight: '800', fontSize: 11 },
   noticeBody: { color: colors.muted, fontSize: 10, marginTop: 3 },
   demoNote: { color: colors.muted, textAlign: 'center', fontSize: 9, marginTop: 20 },
+  syncError: { backgroundColor: colors.orangeTint, borderWidth: 1, borderColor: '#F3E2D3', borderRadius: 13, padding: 13, marginBottom: 14 },
+  syncErrorTitle: { color: colors.orange, fontSize: 11, fontWeight: '900' },
+  syncErrorText: { color: colors.muted, fontSize: 10, lineHeight: 15, marginTop: 4 },
 };
