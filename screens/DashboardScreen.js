@@ -8,9 +8,9 @@ import { ActionButton, Page, PageTitle, SectionTitle, StatCard, TopBar } from '.
 import { colors } from '../theme';
 
 export default function DashboardScreen({ navigation }) {
-  const { appointments, requests, acceptRequest, declineRequest, updateJobStatus, parts, loading, syncError } = useGarage();
+  const { appointments, requests, declineRequest, updateJobStatus, parts, loading, syncError } = useGarage();
   const { user } = useAuth();
-  const activeJobs = appointments.filter((item) => item.status !== 'Completed');
+  const activeJobs = appointments.filter((item) => !['Completed', 'Cancelled'].includes(item.status));
   const newRequests = requests.filter((item) => item.status === 'New');
   const lowStock = parts.filter((part) => part.stock <= part.minimum);
   const date = new Date().toLocaleDateString('en-IN', { weekday: 'long', month: 'long', day: 'numeric' });
@@ -69,7 +69,7 @@ export default function DashboardScreen({ navigation }) {
       {newRequests.length ? (
         <RequestCard
           request={newRequests[0]}
-          onAccept={() => acceptRequest(newRequests[0].id)}
+          onAccept={() => navigation.navigate('Requests')}
           onDecline={() => declineRequest(newRequests[0].id)}
         />
       ) : (
@@ -83,6 +83,7 @@ export default function DashboardScreen({ navigation }) {
         <AppointmentCard
           key={appointment.id}
           appointment={appointment}
+          onStart={() => updateJobStatus(appointment.id, 'In progress')}
           onComplete={() => updateJobStatus(appointment.id, 'Completed')}
           showCustomer={false}
         />

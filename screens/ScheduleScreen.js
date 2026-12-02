@@ -16,22 +16,34 @@ function NewJobModal({ visible, onClose, onSave }) {
   const [service, setService] = useState('');
   const [time, setTime] = useState('');
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [duration, setDuration] = useState('60');
   const [error, setError] = useState('');
 
-  const save = () => {
+  const save = async () => {
     if (!customer.trim() || !vehicle.trim() || !service.trim() || !time.trim() || !date.trim()) {
       setError('Add the customer, vehicle, service, date, and time to create this job.');
       return;
     }
-    onSave({
-      customer: customer.trim(),
-      phone: phone.trim() || 'Not provided',
-      vehicle: vehicle.trim(),
-      plate: plate.trim() || 'Registration not added',
-      service: service.trim(),
-      time: time.trim(),
-      date: date.trim(),
-    });
+    const durationMinutes = Number(duration);
+    if (!Number.isInteger(durationMinutes) || durationMinutes < 15 || durationMinutes > 480) {
+      setError('Appointment length must be between 15 and 480 minutes.');
+      return;
+    }
+    try {
+      await onSave({
+        customer: customer.trim(),
+        phone: phone.trim() || 'Not provided',
+        vehicle: vehicle.trim(),
+        plate: plate.trim() || 'Registration not added',
+        service: service.trim(),
+        time: time.trim(),
+        date: date.trim(),
+        durationMinutes,
+      });
+    } catch (saveError) {
+      setError(saveError.message);
+      return;
+    }
     setCustomer('');
     setPhone('');
     setVehicle('');
@@ -39,6 +51,7 @@ function NewJobModal({ visible, onClose, onSave }) {
     setService('');
     setTime('');
     setDate(new Date().toISOString().slice(0, 10));
+    setDuration('60');
     setError('');
     onClose();
   };
@@ -63,6 +76,7 @@ function NewJobModal({ visible, onClose, onSave }) {
           <TextInput value={service} onChangeText={setService} placeholder="Service or repair *" style={styles.input} />
           <TextInput value={date} onChangeText={setDate} placeholder="Appointment date * (YYYY-MM-DD)" style={styles.input} />
           <TextInput value={time} onChangeText={setTime} placeholder="Appointment time * (e.g. 04:30 PM)" style={styles.input} />
+          <TextInput value={duration} onChangeText={setDuration} placeholder="Appointment length in minutes (15-480)" keyboardType="numeric" style={styles.input} />
           {!!error && <Text style={styles.errorText}>{error}</Text>}
           <View style={styles.modalActions}>
             <ActionButton label="Cancel" variant="secondary" onPress={onClose} />
@@ -75,7 +89,7 @@ function NewJobModal({ visible, onClose, onSave }) {
 }
 
 export default function ScheduleScreen() {
-  const { appointments, updateJobStatus, addAppointment, resources, assignJobResources, parts, addJobPart } = useGarage();
+  const { appointments, updateJobStatus, addAppointment, resources, assignJobResources, parts, addJobPart, syncError } = useGarage();
   const [filter, setFilter] = useState('All jobs');
   const [modalVisible, setModalVisible] = useState(false);
   const visibleJobs = filter === 'All jobs'
@@ -134,6 +148,7 @@ export default function ScheduleScreen() {
       </View>
 
       <SectionTitle title="Jobs & service slots" />
+      {!!syncError && <Text style={styles.errorText}>{syncError}</Text>}
       <View style={styles.filterRow}>
         {filters.map((item) => {
           const selected = filter === item;
@@ -155,6 +170,7 @@ export default function ScheduleScreen() {
         <View key={appointment.id}>
           <AppointmentCard
             appointment={appointment}
+            onStart={() => updateJobStatus(appointment.id, 'In progress')}
             onComplete={() => updateJobStatus(appointment.id, 'Completed')}
           />
           <View style={styles.assignmentRow}>

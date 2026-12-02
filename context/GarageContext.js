@@ -40,6 +40,7 @@ function normalizeRequest(item) {
     ...item,
     customer: item.customerName || item.customer || 'Customer',
     time: item.createdAt ? new Date(item.createdAt).toLocaleString('en-IN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : item.time,
+    preferredSlotTime: item.preferredTime,
     preferredTime: preferred || item.preferredTime || 'Time not set',
     status: statuses[item.status] || item.status || 'New',
   };
@@ -112,13 +113,13 @@ export function GarageProvider({ children }) {
     return () => { active = false; };
   }, [token, garageId]);
 
-  const acceptRequest = (requestId) => {
+  const acceptRequest = (requestId, slot) => {
     const request = requests.find((item) => item.id === requestId);
-    if (!request || request.status !== 'New') return;
+    if (!request || request.status !== 'New') return Promise.resolve({ error: 'This request is no longer available to accept.' });
 
-    callApi(`/api/requests/${encodeURIComponent(requestId)}/accept`, {
+    return callApi(`/api/requests/${encodeURIComponent(requestId)}/accept`, {
       method: 'PATCH',
-      body: { garageId },
+      body: { garageId, ...(slot || {}) },
     }).then(({ request: acceptedRequest, job }) => {
       setSyncError('');
       setRequests((current) => current.map((item) =>
@@ -128,7 +129,13 @@ export function GarageProvider({ children }) {
         normalizeJob(job),
         ...current.filter((item) => item.id !== job.id),
       ]);
-    }).catch(() => {});
+      return { request: acceptedRequest, job };
+    }).catch((error) => ({ error: error.message }));
+  };
+
+  const getAvailability = (date, durationMinutes = 60) => {
+    const query = `date=${encodeURIComponent(date)}&durationMinutes=${encodeURIComponent(durationMinutes)}`;
+    return callApi(`/api/availability?${query}`, {});
   };
 
   const declineRequest = (requestId) => {
@@ -152,6 +159,12 @@ export function GarageProvider({ children }) {
       setAppointments((current) => current.map((item) =>
         item.id === jobId ? normalizeJob(updated) : item
       ));
+      if (updated.requestId) {
+        const linkedRequest = await callApi(`/api/requests/${encodeURIComponent(updated.requestId)}`);
+        setRequests((current) => current.map((item) =>
+          item.id === linkedRequest.id ? normalizeRequest(linkedRequest) : item
+        ));
+      }
       if (['Completed', 'Cancelled'].includes(status)) {
         const freshParts = await callApi('/api/parts');
         setParts(freshParts || []);
@@ -159,8 +172,21 @@ export function GarageProvider({ children }) {
     }).catch(() => {});
   };
 
+  const startRequestJob = (requestId) => {
+    const job = appointments.find((item) => item.requestId === requestId);
+    if (!job) {
+      setSyncError('This request has no linked workshop job. Refresh the schedule before starting the repair.');
+      return;
+    }
+    if (job.status !== 'Waiting') {
+      setSyncError(`This repair cannot be started while its job is ${job.status.toLowerCase()}.`);
+      return;
+    }
+    updateJobStatus(job.id, 'In progress');
+  };
+
   const addAppointment = (appointment) => {
-    callApi('/api/jobs', {
+    return callApi('/api/jobs', {
       method: 'POST',
       body: {
         garageId,
@@ -171,11 +197,13 @@ export function GarageProvider({ children }) {
         service: appointment.service,
         date: appointment.date || new Date().toISOString().slice(0, 10),
         time: appointment.time,
+        durationMinutes: appointment.durationMinutes,
       },
     }).then((created) => {
       setSyncError('');
       setAppointments((current) => [normalizeJob(created), ...current]);
-    }).catch(() => {});
+      return created;
+    });
   };
 
   const setCartQuantity = (partId, quantity) => {
@@ -345,6 +373,7 @@ export function GarageProvider({ children }) {
     orders,
     cart,
     acceptRequest,
+    getAvailability,
     declineRequest,
     updateJobStatus,
     addAppointment,
@@ -355,6 +384,7 @@ export function GarageProvider({ children }) {
     quoteRequest,
     invoiceRequest,
     updateRequestStatus,
+    startRequestJob,
     notifications,
     resources,
     garage,

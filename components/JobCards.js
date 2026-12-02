@@ -62,14 +62,30 @@ export function RequestCard({ request, onAccept, onDecline, onQuote, onInvoice, 
           </>
         ) : (
           <Text style={styles.statusNote}>
-            {request.status === 'Accepted' ? 'Customer request is on your schedule.' : 'This request was declined.'}
+            {request.status === 'Accepted'
+              ? 'Customer request is on your schedule.'
+              : request.status === 'In progress'
+                ? 'Repair is in progress; the customer can track updates.'
+                : request.status === 'Completed'
+                  ? 'Repair is complete. Issue the final invoice when ready.'
+                  : request.status === 'Awaiting payment'
+                    ? 'Invoice sent. Waiting for customer payment.'
+                    : request.status === 'Quoted'
+                      ? 'Quote sent. Waiting for customer approval.'
+                      : request.status === 'Declined'
+                        ? 'This request was declined.'
+                        : 'Service request updated.'}
           </Text>
         )}
         {request.status === 'Accepted' && (
           <View style={styles.requestWorkflowActions}>
             {!!onQuote && <ActionButton label="Send quote" icon="file-document-outline" onPress={onQuote} variant="secondary" compact />}
-            {!!onInvoice && <ActionButton label="Generate invoice" icon="receipt" onPress={onInvoice} variant="secondary" compact />}
             {!!onStartJob && <ActionButton label="Start repair" icon="tools" onPress={onStartJob} compact />}
+          </View>
+        )}
+        {request.status === 'Completed' && !!onInvoice && (
+          <View style={styles.requestWorkflowActions}>
+            <ActionButton label="Issue invoice" icon="receipt" onPress={onInvoice} variant="secondary" compact />
           </View>
         )}
         {request.status === 'Accepted' && !!request.phone && (
@@ -83,13 +99,21 @@ export function RequestCard({ request, onAccept, onDecline, onQuote, onInvoice, 
   );
 }
 
-export function AppointmentCard({ appointment, onComplete, showCustomer = true }) {
+export function AppointmentCard({ appointment, onStart, onComplete, showCustomer = true }) {
   const isComplete = appointment.status === 'Completed';
+  const isWaiting = appointment.status === 'Waiting';
+  const isInProgress = appointment.status === 'In progress';
   const tone = appointment.status === 'In progress' ? 'info' : isComplete ? 'success' : 'neutral';
   return (
     <View style={styles.appointmentCard}>
       <View style={styles.timeColumn}>
+        {!!appointment.date && (
+          <Text style={styles.dateText}>
+            {new Date(`${appointment.date}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+          </Text>
+        )}
         <Text style={styles.timeText}>{appointment.time}</Text>
+        {!!appointment.durationMinutes && <Text style={styles.durationText}>{appointment.durationMinutes} min</Text>}
         <View style={styles.timeRule} />
       </View>
       <View style={styles.appointmentBody}>
@@ -108,7 +132,13 @@ export function AppointmentCard({ appointment, onComplete, showCustomer = true }
             </View>
           </View>
         )}
-        {!isComplete && !!onComplete && (
+        {isWaiting && !!onStart && (
+          <TouchableOpacity onPress={onStart} style={styles.completeButton} accessibilityRole="button">
+            <MaterialCommunityIcons name="play-circle-outline" size={16} color={colors.green} />
+            <Text style={styles.completeText}>Start repair</Text>
+          </TouchableOpacity>
+        )}
+        {isInProgress && !!onComplete && (
           <TouchableOpacity onPress={onComplete} style={styles.completeButton} accessibilityRole="button">
             <MaterialCommunityIcons name="check-circle-outline" size={16} color={colors.green} />
             <Text style={styles.completeText}>Mark job complete</Text>
@@ -163,7 +193,9 @@ const styles = {
     marginBottom: 10,
   },
   timeColumn: { width: 70, alignItems: 'flex-start' },
+  dateText: { color: colors.muted, fontSize: 8, fontWeight: '700', marginBottom: 3 },
   timeText: { color: colors.green, fontSize: 11, fontWeight: '900', marginTop: 2 },
+  durationText: { color: colors.muted, fontSize: 8, fontWeight: '700', marginTop: 3 },
   timeRule: { width: 1, flex: 1, backgroundColor: colors.line, marginTop: 10, marginLeft: 3 },
   appointmentBody: { flex: 1, paddingLeft: 11 },
   appointmentHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
