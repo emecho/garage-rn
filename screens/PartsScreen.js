@@ -8,17 +8,19 @@ import { colors } from '../theme';
 const suppliers = ['Metro Auto Supply', 'Emecho Parts Hub'];
 
 function PartCard({ part, quantity, onChangeQuantity }) {
-  const low = part.stock <= part.minimum;
+  const available = part.available == null ? part.stock : part.available;
+  const low = available <= part.minimum;
   return (
     <View style={styles.partCard}>
       <View style={styles.partTop}>
         <View style={[styles.partIcon, low && { backgroundColor: colors.orangeTint }]}>
           <MaterialCommunityIcons name="cog-outline" size={21} color={low ? colors.orange : colors.green} />
         </View>
-        <Badge label={low ? `${part.stock} left · low` : `${part.stock} in stock`} tone={low ? 'warning' : 'success'} />
+        <Badge label={low ? `${available} available · low` : `${available} available`} tone={low ? 'warning' : 'success'} />
       </View>
       <Text style={styles.partName}>{part.name}</Text>
       <Text style={styles.sku}>{part.sku} · {part.supplier}</Text>
+      <Text style={styles.barcodeText}>EAN-13 · {part.barcode}</Text>
       <View style={styles.partFooter}>
         <Text style={styles.price}>{formatCurrency(part.price)}</Text>
         {quantity ? (
@@ -99,24 +101,47 @@ function formatCurrency(value) {
 }
 
 export default function PartsScreen() {
-  const { parts, cart, orders, setCartQuantity, placeOrder, receiveOrder } = useGarage();
+  const { parts, cart, orders, setCartQuantity, placeOrder, receiveOrder, scanInventory } = useGarage();
   const [view, setView] = useState('Catalog');
   const [query, setQuery] = useState('');
+  const [barcode, setBarcode] = useState('');
+  const [scanMessage, setScanMessage] = useState('');
+  const [scanning, setScanning] = useState(false);
   const [reviewVisible, setReviewVisible] = useState(false);
   const cartItems = useMemo(() => parts
     .filter((part) => cart[part.id])
     .map((part) => ({ ...part, quantity: cart[part.id] })), [parts, cart]);
   const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
   const cartTotal = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const lowStock = parts.filter((part) => part.stock <= part.minimum).length;
+  const lowStock = parts.filter((part) =>
+    (part.available == null ? part.stock : part.available) <= part.minimum
+  ).length;
   const visibleParts = parts.filter((part) =>
-    `${part.name} ${part.sku} ${part.supplier}`.toLowerCase().includes(query.trim().toLowerCase())
+    `${part.name} ${part.sku} ${part.supplier} ${part.barcode || ''}`.toLowerCase().includes(query.trim().toLowerCase())
   );
 
   const submitOrder = (supplier) => {
     placeOrder(supplier);
     setReviewVisible(false);
     setView('Orders');
+  };
+
+  const scanBarcode = async () => {
+    const code = barcode.trim();
+    if (!code || scanning) return;
+    setScanning(true);
+    setScanMessage('Looking up barcode…');
+    try {
+      const result = await scanInventory(code);
+      setQuery(result.part.sku);
+      setView('Catalog');
+      setScanMessage(`${result.part.name} · ${result.inventory.available} available`);
+      setBarcode('');
+    } catch (error) {
+      setScanMessage(error.message || 'Could not look up this barcode.');
+    } finally {
+      setScanning(false);
+    }
   };
 
   return (
@@ -150,9 +175,26 @@ export default function PartsScreen() {
 
       {view === 'Catalog' ? (
         <>
+          <View style={styles.barcodeBox}>
+            <Text style={styles.fieldLabel}>Scan an item barcode</Text>
+            <View style={styles.barcodeInputRow}>
+              <TextInput
+                value={barcode}
+                onChangeText={setBarcode}
+                onSubmitEditing={scanBarcode}
+                placeholder="Scan EAN-13 or enter code"
+                keyboardType="number-pad"
+                style={styles.barcodeInput}
+                returnKeyType="search"
+                accessibilityLabel="Scan an inventory barcode"
+              />
+              <ActionButton label={scanning ? 'Looking up' : 'Look up'} icon="barcode-scan" onPress={scanBarcode} disabled={scanning || !barcode.trim()} compact />
+            </View>
+            {!!scanMessage && <Text style={styles.scanMessage} accessibilityLiveRegion="polite">{scanMessage}</Text>}
+          </View>
           <View style={styles.searchBox}>
             <MaterialCommunityIcons name="magnify" size={18} color={colors.muted} />
-            <TextInput value={query} onChangeText={setQuery} placeholder="Search parts, SKU, or supplier" style={styles.searchInput} returnKeyType="search" />
+            <TextInput value={query} onChangeText={setQuery} placeholder="Search parts, SKU, barcode, or supplier" style={styles.searchInput} returnKeyType="search" />
             {!!query && <TouchableOpacity onPress={() => setQuery('')} accessibilityRole="button" accessibilityLabel="Clear search"><MaterialCommunityIcons name="close-circle" size={17} color={colors.muted} /></TouchableOpacity>}
           </View>
           <SectionTitle title="Parts catalog" actionLabel={`${parts.length} items`} />
@@ -245,6 +287,10 @@ const styles = {
   viewTabSelected: { backgroundColor: colors.surface },
   viewTabText: { color: colors.muted, fontSize: 11, fontWeight: '800' },
   viewTabTextSelected: { color: colors.greenDark },
+  barcodeBox: { marginBottom: 12, padding: 13, borderRadius: 13, backgroundColor: colors.greenTint },
+  barcodeInputRow: { flexDirection: 'row', alignItems: 'center' },
+  barcodeInput: { flex: 1, minWidth: 0, height: 42, marginRight: 8, borderRadius: 10, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: 10, color: colors.ink, fontSize: 11 },
+  scanMessage: { color: colors.greenDark, fontSize: 10, marginTop: 7 },
   searchBox: { height: 44, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 13, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
   searchInput: { flex: 1, height: '100%', color: colors.ink, fontSize: 12, marginLeft: 8 },
   partCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 17, padding: 14, marginBottom: 10 },
@@ -252,6 +298,7 @@ const styles = {
   partIcon: { width: 37, height: 37, backgroundColor: colors.greenTint, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   partName: { color: colors.ink, fontSize: 13, fontWeight: '800', marginTop: 12 },
   sku: { color: colors.muted, fontSize: 10, marginTop: 4 },
+  barcodeText: { color: colors.muted, fontSize: 9, marginTop: 3, letterSpacing: 0.3 },
   partFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 13 },
   price: { color: colors.ink, fontWeight: '900', fontSize: 15 },
   quantityControl: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.background, borderRadius: 12, padding: 3 },

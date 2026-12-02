@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import React from 'react';
+import { Platform, Text, TouchableOpacity, View } from 'react-native';
+import { NavigationContainer, useNavigation, useNavigationState } from '@react-navigation/native';
+import { createStackNavigator } from '@react-navigation/stack';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import DashboardScreen from './DashboardScreen';
 import ScheduleScreen from './ScheduleScreen';
@@ -8,6 +10,8 @@ import PartsScreen from './PartsScreen';
 import ProfileScreen from './ProfileScreen';
 import NotificationsScreen from './NotificationsScreen';
 import { colors } from '../theme';
+
+const Stack = createStackNavigator();
 
 const routes = [
   { name: 'Dashboard', icon: 'view-dashboard-outline', component: DashboardScreen },
@@ -18,56 +22,106 @@ const routes = [
   { name: 'Alerts', icon: 'bell-outline', component: NotificationsScreen },
 ];
 
-export default function Tabs() {
-  const [activeRoute, setActiveRoute] = useState('Dashboard');
-  const navigation = { navigate: setActiveRoute };
+const linking = {
+  prefixes: ['emecho://', 'exp://', 'http://localhost:19006', 'http://127.0.0.1:19006'],
+  config: {
+    screens: {
+      Dashboard: 'dashboard',
+      Schedule: 'schedule',
+      Requests: 'requests',
+      Parts: 'parts',
+      Garage: 'garage',
+      Alerts: 'alerts',
+    },
+  },
+};
 
+function PageNavigation() {
+  const navigation = useNavigation();
+  const selectedRoute = useNavigationState((state) => state.routes[state.index].name);
+  return (
+    <View style={styles.tabBar}>
+      {routes.map(({ name, icon }) => {
+        const selected = selectedRoute === name;
+        return (
+          <TouchableOpacity
+            key={name}
+            onPress={() => navigation.navigate(name)}
+            style={styles.tab}
+            accessibilityRole="tab"
+            accessibilityLabel={name}
+            accessibilityState={{ selected }}
+          >
+            <View style={[styles.iconWrap, selected && styles.iconWrapSelected]}>
+              <MaterialCommunityIcons name={icon} size={20} color={selected ? colors.green : colors.muted} />
+            </View>
+            <Text style={[styles.tabLabel, selected && styles.tabLabelSelected]}>{name}</Text>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
+}
+
+function RouteLayout({ Screen, ...screenProps }) {
   return (
     <View style={styles.container}>
-      {routes.map(({ name, component: Screen }) => (
-        <View key={name} style={[styles.screen, activeRoute !== name && styles.hiddenScreen]}>
-          <Screen navigation={navigation} />
-        </View>
-      ))}
-      <View style={styles.tabBar}>
-        {routes.map(({ name, icon }) => {
-          const selected = activeRoute === name;
-          return (
-            <TouchableOpacity
-              key={name}
-              onPress={() => setActiveRoute(name)}
-              style={styles.tab}
-              accessibilityRole="tab"
-              accessibilityLabel={name}
-              accessibilityState={{ selected }}
-            >
-              <MaterialCommunityIcons name={icon} size={21} color={selected ? colors.green : colors.muted} />
-              <Text style={[styles.tabLabel, selected && styles.tabLabelSelected]}>{name}</Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+      <Screen {...screenProps} />
+      <PageNavigation />
     </View>
+  );
+}
+
+export default function Tabs() {
+  return (
+    <NavigationContainer linking={linking}>
+      <Stack.Navigator initialRouteName="Dashboard" screenOptions={{ headerShown: false }}>
+        {routes.map(({ name, component }) => (
+          <Stack.Screen
+            key={name}
+            name={name}
+            component={(screenProps) => <RouteLayout Screen={component} {...screenProps} />}
+          />
+        ))}
+      </Stack.Navigator>
+    </NavigationContainer>
   );
 }
 
 const styles = {
   container: { flex: 1, backgroundColor: colors.background },
-  screen: { flex: 1 },
-  hiddenScreen: { display: 'none' },
   tabBar: {
+    position: Platform.OS === 'web' ? 'fixed' : 'absolute',
+    left: 12,
+    right: 12,
+    bottom: 10,
     minHeight: 62,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
     backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
-    paddingHorizontal: 5,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.line,
+    paddingHorizontal: 4,
     paddingTop: 5,
     paddingBottom: 5,
+    zIndex: 10,
+    elevation: 8,
+    shadowColor: '#14251C',
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.14,
+    shadowRadius: 12,
   },
   tab: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  iconWrap: {
+    width: 34,
+    height: 25,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 13,
+  },
+  iconWrapSelected: { backgroundColor: colors.greenTint },
   tabLabel: { color: colors.muted, fontSize: 9, fontWeight: '700', marginTop: 3 },
   tabLabelSelected: { color: colors.green, fontWeight: '900' },
 };

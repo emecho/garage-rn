@@ -8,7 +8,7 @@ export function Page({ children }) {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.background }}
-      contentContainerStyle={{ alignItems: 'center', paddingBottom: 36 }}
+      contentContainerStyle={{ alignItems: 'center', paddingBottom: 112 }}
       keyboardShouldPersistTaps="handled"
     >
       <View style={{ width: '100%', maxWidth: layout.pageMaxWidth, paddingHorizontal: 20 }}>

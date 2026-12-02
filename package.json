@@ -5,6 +5,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
+    "web:build": "expo build:web",
+    "web:serve": "node web-server.js",
     "eject": "expo eject"
   },
   "dependencies": {

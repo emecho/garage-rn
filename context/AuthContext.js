@@ -29,7 +29,15 @@ export function AuthProvider({ children }) {
     let active = true;
     readSessionToken()
       .then(async (savedToken) => {
-        if (!savedToken) return;
+        if (!savedToken) {
+          try {
+            const session = await apiRequest('/api/auth/dev-session?role=garage', null);
+            if (active) await acceptSession(session);
+          } catch (error) {
+            if (error.status !== 404) throw error;
+          }
+          return;
+        }
         const profile = await apiRequest('/api/auth/me', savedToken);
         if (profile.role !== 'garage') throw new Error('Only garage accounts can access the workshop app.');
         if (active) {
@@ -48,7 +56,7 @@ export function AuthProvider({ children }) {
         if (active) setLoading(false);
       });
     return () => { active = false; };
-  }, []);
+  }, [acceptSession]);
 
   const signIn = useCallback(async (email, password) => {
     const session = await apiRequest('/api/auth/login', null, {

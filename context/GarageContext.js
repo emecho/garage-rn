@@ -147,11 +147,15 @@ export function GarageProvider({ children }) {
     callApi(`/api/jobs/${encodeURIComponent(jobId)}/status`, {
       method: 'PATCH',
       body: { status: status.toLowerCase().replace(/ /g, '_') },
-    }).then((updated) => {
+    }).then(async (updated) => {
       setSyncError('');
       setAppointments((current) => current.map((item) =>
         item.id === jobId ? normalizeJob(updated) : item
       ));
+      if (['Completed', 'Cancelled'].includes(status)) {
+        const freshParts = await callApi('/api/parts');
+        setParts(freshParts || []);
+      }
     }).catch(() => {});
   };
 
@@ -184,6 +188,28 @@ export function GarageProvider({ children }) {
       }
       return next;
     });
+  };
+
+  const scanInventory = async (barcode, action, quantity) => {
+    const result = await callApi('/api/inventory/scan', {
+      method: 'POST',
+      body: {
+        barcode,
+        action: action || 'lookup',
+        quantity,
+      },
+    });
+    setParts((current) => current.map((part) => part.id === result.part.id
+      ? {
+        ...part,
+        stock: result.inventory.stock,
+        reserved: result.inventory.reserved,
+        available: result.inventory.available,
+      }
+      : part
+    ));
+    setSyncError('');
+    return result;
   };
 
   const placeOrder = (supplier) => {
@@ -222,7 +248,11 @@ export function GarageProvider({ children }) {
       ));
       setParts((current) => current.map((part) => {
         const orderedItem = order.items.find((item) => item.id === part.id);
-        return orderedItem ? { ...part, stock: part.stock + orderedItem.quantity } : part;
+        return orderedItem ? {
+          ...part,
+          stock: part.stock + orderedItem.quantity,
+          available: (part.available == null ? part.stock : part.available) + orderedItem.quantity,
+        } : part;
       }));
     }).catch(() => {});
   };
@@ -319,6 +349,7 @@ export function GarageProvider({ children }) {
     updateJobStatus,
     addAppointment,
     setCartQuantity,
+    scanInventory,
     placeOrder,
     receiveOrder,
     quoteRequest,
