@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
-import { Button, Image, Input, Text } from 'react-native-elements';
+import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { Button, Input, Text } from '@rneui/themed';
 import { StatusBar } from 'expo-status-bar';
 import { useAuth } from '../context/AuthContext';
 import { colors } from '../theme';

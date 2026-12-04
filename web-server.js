@@ -4,7 +4,7 @@ const fs = require('fs');
 const http = require('http');
 const path = require('path');
 
-const root = path.resolve(__dirname, 'web-build');
+const root = path.resolve(__dirname, 'dist');
 const port = Number(process.env.WEB_PORT || 19006);
 const host = process.env.WEB_HOST || '127.0.0.1';
 const contentTypes = {

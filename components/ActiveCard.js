@@ -1,6 +1,5 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { Text, View, StyleSheet } from 'react-native';
-import { color } from 'react-native-elements/dist/helpers';
 
 export default function ActiveCard({ navigation }) {
 

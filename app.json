@@ -4,7 +4,6 @@
     "slug": "emecho-garage",
     "version": "1.0.0",
     "scheme": "emecho",
-    "sdkVersion": "40.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "splash": {
@@ -15,13 +14,34 @@
     "updates": {
       "fallbackToCacheTimeout": 0
     },
+    "extra": {
+      "apiUrl": "http://127.0.0.1:3000"
+    },
     "assetBundlePatterns": [
       "**/*"
     ],
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Emecho uses your photos to update your garage profile.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Emecho uses your location when you request nearby service support."
+        }
+      ]
+    ],
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "in.emecho.garage"
     },
     "android": {
+      "package": "in.emecho.garage",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#FFFFFF"

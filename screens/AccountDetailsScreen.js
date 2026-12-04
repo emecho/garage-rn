@@ -1,7 +1,7 @@
 //import liraries
 import React, { Component, useState, useEffect } from 'react';
-import { View, Text, KeyboardAvoidingView, StatusBar, StyleSheet , ScrollView} from 'react-native';
-import {Button, Input, Image} from 'react-native-elements';
+import { Image, Platform, View, Text, KeyboardAvoidingView, StatusBar, StyleSheet, ScrollView } from 'react-native';
+import { Button, Input } from '@rneui/themed';
 import * as Location from 'expo-location';
 import { TextInput } from 'react-native-gesture-handler';
 import {Picker} from '@react-native-picker/picker';
@@ -36,7 +36,7 @@ const AccountDetails = () => {
     const getLocation = async () => {
       try {
         console.log('button pressed')
-        let { status } = await Location.requestPermissionsAsync();
+        let { status } = await Location.requestForegroundPermissionsAsync();
         if (status !== 'granted') {
             setErrorMsg('Permission to access location was denied');
             return;
@@ -50,7 +50,7 @@ const AccountDetails = () => {
 
     const pickImage = async () => {
         let result = await ImagePicker.launchImageLibraryAsync({
-          mediaTypes: ImagePicker.MediaTypeOptions.All,
+          mediaTypes: ['images'],
           allowsEditing: true,
           aspect: [4, 3],
           quality: 1,
@@ -58,8 +58,8 @@ const AccountDetails = () => {
 
         console.log(result);
 
-        if (!result.cancelled) {
-          setImage(result.uri);
+        if (!result.canceled && result.assets && result.assets[0]) {
+          setImage(result.assets[0].uri);
         }
       };
 

@@ -1,8 +1,20 @@
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 
-export const API_URL = 'http://127.0.0.1:3000';
+const manifest = Constants.manifest || Constants.expoConfig;
+const configuredApiUrl = manifest && manifest.extra ? manifest.extra.apiUrl : null;
+const webApiUrl = Platform.OS === 'web' && typeof window !== 'undefined'
+  ? window.EMECHO_API_URL
+  : null;
+export const API_URL = (webApiUrl || configuredApiUrl || 'http://127.0.0.1:3000').replace(/\/+$/, '');
 const TOKEN_KEY = 'emecho-workshop-session';
+
+function isDevelopmentRuntime() {
+  return (typeof __DEV__ !== 'undefined' && __DEV__) ||
+    (Platform.OS === 'web' && typeof window !== 'undefined' &&
+      ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname));
+}
 
 export async function readSessionToken() {
   if (Platform.OS === 'web') {
@@ -32,6 +44,9 @@ export async function clearSessionToken() {
 }
 
 export async function apiRequest(path, token, options) {
+  if (!isDevelopmentRuntime() && !/^https:\/\//i.test(API_URL)) {
+    throw new Error('Configure EMECHO_API_URL with an HTTPS production API endpoint.');
+  }
   const requestOptions = { ...options, headers: { ...(options && options.headers) } };
   const isLoopbackWeb = Platform.OS === 'web' &&
     typeof window !== 'undefined' &&

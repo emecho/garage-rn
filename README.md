@@ -1,8 +1,10 @@
 # Emecho Workshop
 
-Expo and React Native app for accredited garages to manage service requests, workshop jobs, notifications, and parts orders. Each workshop area is a separate React Navigation route with a matching web URL (`/dashboard`, `/schedule`, `/requests`, `/parts`, `/garage`, and `/alerts`).
+Expo SDK 58 / React Native 0.88 app for accredited garages to manage service requests, workshop jobs, notifications, and parts orders. Each workshop area is a separate React Navigation route with a matching web URL (`/dashboard`, `/schedule`, `/requests`, `/parts`, `/garage`, and `/alerts`).
 
 ## Run locally
+
+Requires Node.js 22.13 or newer.
 
 ```sh
 npm ci
@@ -23,7 +25,9 @@ For manual local checks, start the API with `npm run dev`. The app automatically
 
 Sign in with a garage account, or register a workshop in the app. New garage accounts remain restricted until an Emecho administrator approves accreditation. Customer and admin accounts cannot access garage screens. Native sessions are stored with Expo SecureStore; the web build uses session storage. Sign out to revoke the session.
 
-The API base URL can be changed in `services/api.js` for local devices or a deployed environment. Never ship admin bootstrap secrets or passwords in the app.
+Set `EMECHO_API_URL` to the deployed HTTPS API origin before making a release build; Expo embeds it through `app.config.js`, and production builds reject HTTP endpoints. For example, set `EMECHO_BUILD_ENV=production` and `EMECHO_API_URL=https://<your-api-host>` in the build environment. The production static host must also provide history fallback to `index.html`. Never ship admin bootstrap secrets or passwords in the app.
+
+The Expo SDK compatibility check is `npx expo install --check`; it must pass before updating native dependencies. Generate a production web export with `npm run web:build` after setting the production environment variables. Native store builds still require platform-specific CI and device testing.
 
 ## Workshop workflows
 
